@@ -54,8 +54,8 @@ def main():
     if not corpus_path.is_file():
         parser.error(f"Corpus not found: {corpus_path}")
     raw = corpus_path.read_bytes()
-    if len(raw) < (args.block_size + 2) * 2:
-        parser.error("Corpus is too small. Add more licensed UTF-8 text or reduce block-size.")
+    if len(raw) < (args.block_size + 2) * 10:
+        parser.error("Corpus is too small for separate training and validation batches. Add more licensed UTF-8 text or reduce block-size.")
     if len(raw) < 100_000:
         print("WARNING: This is a tiny corpus for debugging, not useful general-purpose pretraining.")
 
