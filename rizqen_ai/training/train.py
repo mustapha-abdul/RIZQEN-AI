@@ -62,9 +62,9 @@ def model_config(model):
         "vocab_size": model.token_embedding.num_embeddings,
         "block_size": model.block_size,
         "n_embd": model.token_embedding.embedding_dim,
-        "n_head": model.blocks[0].attention.attention.attn.num_heads,
+        "n_head": model.blocks[0].attention.attn.num_heads,
         "n_layer": len(model.blocks),
-        "dropout": model.blocks[0].attention.attention.dropout.p,
+        "dropout": model.blocks[0].attention.dropout.p,
     }
 
 
