@@ -1,0 +1,2 @@
+# Install after the API requirements: pip install -r requirements.txt -r requirements-training.txt
+torch>=2.3,<3.0
