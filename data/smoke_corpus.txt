@@ -1,0 +1,65 @@
+RIZQEN AI — original training smoke-test text
+
+This document is original text written for testing the RIZQEN training pipeline.
+It is not a knowledge base and it is not enough to create a useful assistant.
+The purpose of this small corpus is to verify that a neural network can read
+text as bytes, predict the next byte, calculate a loss, update its weights,
+and save a checkpoint that can be loaded later.
+
+A language model learns statistical patterns from examples. During training,
+the model receives a sequence of tokens and tries to predict the next token.
+The training process compares its prediction with the actual next token.
+The difference is measured by a loss function. An optimizer uses gradients
+to adjust the model parameters. Repeating this process can improve prediction
+on text similar to the training material.
+
+A good training experiment must keep track of the data source, data licence,
+preprocessing steps, model configuration, random seed, training duration,
+validation measurements and checkpoint location. A low training loss alone
+does not prove that a model understands facts or can reason correctly.
+A separate validation set helps us check whether the model is learning useful
+patterns or simply memorizing the training examples.
+
+RIZQEN is intended to become a helpful general-purpose assistant. That goal
+requires much more than this smoke test. Future research will need carefully
+licensed and diverse text, a better subword tokenizer, larger model designs,
+longer training runs, instruction examples, evaluations and safety testing.
+We must respect the rights and privacy of people whose writing appears in
+any dataset. Private conversations and personal records must not be collected
+without a valid legal basis and explicit permission where required.
+
+For now, this small experiment has a narrow purpose: verify the software path.
+The model starts with randomly initialized weights. It does not import weights
+from another company's model. The checkpoint produced by this workflow is
+only a research artifact. It should not be described as a production chatbot,
+a knowledgeable assistant, or a model comparable to commercial AI systems.
+
+RIZQEN AI is built with patience, careful experiments and honest reporting.
+Each experiment should teach us something measurable. If a run fails, we
+inspect the logs, fix the problem and try again. If validation improves,
+we record the result and investigate whether it generalizes to new text.
+Progress is measured by reproducible evidence, not by a product name.
+
+English text contains letters, punctuation, spaces and symbols. Unicode text
+can represent many writing systems. This prototype stores UTF-8 bytes, so a
+character may occupy more than one byte. A future tokenizer should split text
+into useful subword units to make training and context windows more efficient.
+The byte tokenizer is simple and reversible, but it is not the final design.
+
+A responsible AI project should communicate its limitations. It should protect
+users, handle uncertainty, avoid fabricated answers and be evaluated on tasks
+that matter. RIZQEN will need tests for language modelling, instruction
+following, factuality, reasoning, mathematics, coding, bias and safety before
+it can be offered as a dependable assistant.
+
+Training from scratch means the model parameters begin from random values.
+No pretrained checkpoint is loaded in this experiment. The optimizer changes
+those parameters using the training examples. The saved checkpoint records
+the model configuration and the learned parameter values from this run.
+A repeatable experiment uses the same data, code, configuration and seed.
+
+The first step is modest, but it is real engineering. We are building the
+tools that let us test a model we initialize ourselves. We will not confuse
+a successful training command with a capable AI. We will keep learning,
+measure each improvement and build the next stage only when the foundation
+is reliable.
