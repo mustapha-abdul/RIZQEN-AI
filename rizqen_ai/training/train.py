@@ -99,9 +99,9 @@ def main():
         parser.error(f"Corpus not found: {corpus_path}")
     raw = corpus_path.read_bytes()
     validation_path = Path(args.validation_data) if args.validation_data else None
-    validation_raw = validation_path.read_bytes() if validation_path else b""
     if validation_path and not validation_path.is_file():
         parser.error(f"Validation corpus not found: {validation_path}")
+    validation_raw = validation_path.read_bytes() if validation_path else b""
     if len(raw) < (args.block_size + 2) * 10:
         parser.error("Corpus is too small for separate training and validation batches. Add more licensed UTF-8 text or reduce block-size.")
     if len(raw) < 100_000:
