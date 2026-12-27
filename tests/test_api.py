@@ -10,7 +10,8 @@ client = TestClient(app)
 def test_root_identifies_service():
     response = client.get("/")
     assert response.status_code == 200
-    assert "RIZQEN AI" in response.text\n    assert "chatForm" in response.text
+    assert "RIZQEN AI" in response.text
+    assert "chatForm" in response.text
 
 
 def test_health_reports_service():
