@@ -1,4 +1,4 @@
-name: API tests
+name: API and model tests
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - name: Install dependencies
-        run: pip install -r requirements.txt
+      - name: Install API and training dependencies
+        run: pip install -r requirements.txt -r requirements-training.txt
       - name: Run tests
         run: pytest -q
