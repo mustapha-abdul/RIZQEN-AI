@@ -85,3 +85,39 @@ def test_generation_stays_within_vocabulary_and_context():
     assert generated.shape == (1, 15)
     assert torch.all((generated >= 0) & (generated < 256))
 
+
+
+
+def test_experimental_inference_loads_and_samples_checkpoint(tmp_path):
+    from rizqen_ai.training.inference import generate_from_checkpoint
+
+    model = RizqenLanguageModel(block_size=16, n_embd=32, n_head=4, n_layer=1, dropout=0.0)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
+    checkpoint_path = tmp_path / "experimental.pt"
+    save_checkpoint(
+        checkpoint_path,
+        model,
+        optimizer,
+        model_config(model),
+        {"total_steps": 3, "from_scratch": True},
+    )
+
+    result = generate_from_checkpoint(
+        str(checkpoint_path),
+        "RIZQEN",
+        max_new_tokens=4,
+        temperature=0.8,
+    )
+    assert result["text"].startswith("RIZQEN")
+    assert result["generated_tokens"] == 4
+    assert result["stage"] == "experimental"
+    assert result["training"]["total_steps"] == 3
+    assert "not a reliable" in result["warning"]
+
+
+def test_experimental_inference_reports_missing_checkpoint(tmp_path):
+    from rizqen_ai.training.inference import get_checkpoint_status
+
+    status = get_checkpoint_status(str(tmp_path / "missing.pt"))
+    assert status["configured"] is True
+    assert status["available"] is False
