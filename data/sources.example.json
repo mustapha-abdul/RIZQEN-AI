@@ -1,0 +1,10 @@
+{
+  "sources": [
+    {
+      "path": "texts/replace-with-your-file.txt",
+      "name": "Describe the source",
+      "license": "Public domain / licence name / written permission reference",
+      "rights_confirmed": false
+    }
+  ]
+}
