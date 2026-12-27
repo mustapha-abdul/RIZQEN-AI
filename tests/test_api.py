@@ -38,3 +38,30 @@ def test_chat_returns_clear_error_without_provider(monkeypatch):
     )
     assert response.status_code == 503
     assert "No model provider is configured" in response.json()["detail"]
+
+
+
+def test_experimental_model_reports_unconfigured(monkeypatch):
+    monkeypatch.delenv("RIZQEN_CHECKPOINT", raising=False)
+    response = client.get("/experimental/model")
+    assert response.status_code == 200
+    assert response.json()["available"] is False
+    assert response.json()["stage"] == "experimental"
+
+
+def test_experimental_generate_requires_checkpoint(monkeypatch):
+    monkeypatch.delenv("RIZQEN_CHECKPOINT", raising=False)
+    response = client.post(
+        "/experimental/generate",
+        json={"prompt": "Hello RIZQEN"},
+    )
+    assert response.status_code == 503
+    assert "RIZQEN_CHECKPOINT" in response.json()["detail"]
+
+
+def test_experimental_generate_validates_limits():
+    response = client.post(
+        "/experimental/generate",
+        json={"prompt": "Hello", "max_new_tokens": 1000},
+    )
+    assert response.status_code == 422
