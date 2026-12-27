@@ -1,0 +1,26 @@
+{
+  "name": "RIZQEN foundational knowledge curriculum",
+  "version": 1,
+  "language": "English",
+  "purpose": "Guide selection, balancing, review and evaluation of legally usable pretraining text. This is a curriculum specification, not a dataset.",
+  "domains": [
+    {"id":"language","target_share":0.25,"topics":["vocabulary","grammar","spelling","sentence structure","reading comprehension","clear expository prose"]},
+    {"id":"mathematics","target_share":0.15,"topics":["arithmetic","fractions","algebra","geometry","statistics","worked mathematical explanations"]},
+    {"id":"science","target_share":0.15,"topics":["physics","chemistry","biology","earth science","scientific method","evidence and uncertainty"]},
+    {"id":"computing","target_share":0.15,"topics":["computer fundamentals","programming","algorithms","data structures","databases","software engineering","cybersecurity fundamentals"]},
+    {"id":"humanities","target_share":0.12,"topics":["world history","African history","geography","civics","arts","culture"]},
+    {"id":"practical_knowledge","target_share":0.10,"topics":["everyday problem solving","financial literacy","measurement","health education from authoritative sources","communication"]},
+    {"id":"reasoning_text","target_share":0.08,"topics":["definitions","cause and effect","comparisons","step-by-step explanations","summaries","careful argumentation"]}
+  ],
+  "selection_rules": [
+    "Use public-domain, CC0, appropriately licensed, or explicitly permissioned material only.",
+    "Keep a provenance record and content hash for every source and document.",
+    "Do not infer permission from public accessibility or from a broad dataset label.",
+    "Review attribution, share-alike, non-commercial and other licence conditions before training.",
+    "Exclude private conversations, personal records, credentials, leaked data and unnecessary personal information.",
+    "Prefer accurate, well-edited, educational material over raw volume.",
+    "Keep a held-out validation set and avoid putting near-duplicates across train and validation splits.",
+    "Record source date and domain so outdated facts can be identified."
+  ],
+  "important_limit": "Pretraining teaches language patterns and broad associations; it does not by itself teach reliable instruction following or guarantee factual accuracy."
+}
