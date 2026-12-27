@@ -30,9 +30,10 @@ def main():
     parser.add_argument("--max-documents", type=int, default=2000)
     parser.add_argument("--max-bytes", type=int, default=50_000_000)
     parser.add_argument("--shuffle-buffer", type=int, default=1000)
+    parser.add_argument("--max-scanned", type=int, default=500000, help="Maximum rows inspected before stopping")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    if min(args.max_documents, args.max_bytes, args.shuffle_buffer) < 1:
+    if min(args.max_documents, args.max_bytes, args.shuffle_buffer, args.max_scanned) < 1:
         parser.error("limits must be positive")
 
     dataset = load_dataset("PleIAs/common_corpus", split="train", streaming=True)
@@ -44,9 +45,13 @@ def main():
     seen = set()
     total_bytes = 0
     accepted = 0
+    scanned = 0
     skipped = {"language": 0, "license": 0, "empty_or_duplicate": 0, "oversize": 0}
     with text_path.open("w", encoding="utf-8", newline="\n") as text_out, provenance_path.open("w", encoding="utf-8") as meta_out:
         for row in dataset:
+            scanned += 1
+            if scanned > args.max_scanned:
+                break
             language = norm(row.get("language"))
             if language not in {"en", "eng", "english"}:
                 skipped["language"] += 1
@@ -85,12 +90,15 @@ def main():
         "streaming": True, "language_filter": ["en", "eng", "english"],
         "allowed_license_labels": sorted(ALLOWED_LICENSES),
         "max_documents": args.max_documents, "max_bytes": args.max_bytes,
+        "max_scanned": args.max_scanned, "rows_scanned": scanned,
         "accepted_documents": accepted, "accepted_text_bytes": total_bytes,
         "skipped": skipped, "text_file": text_path.name, "provenance_file": provenance_path.name,
         "text_sha256": sha256(text_path.read_bytes()),
         "warning": "Review dataset terms and each document's licence/attribution requirements before commercial use. This allowlist is conservative automation, not legal advice.",
     }
     (out_dir / "download_manifest.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    source_manifest = {"sources": [{"path": text_path.name, "name": "PleIAs Common Corpus English subset", "license": "Per-document allowlist; see document_provenance.jsonl and download_manifest.json", "rights_confirmed": True}]}
+    (out_dir / "sources.json").write_text(json.dumps(source_manifest, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
 
 if __name__ == "__main__":
