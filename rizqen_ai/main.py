@@ -3,7 +3,8 @@ from time import time
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import JSONResponse, FileResponse\nfrom fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from rizqen_ai.config import settings
 from rizqen_ai.provider import (
@@ -25,17 +26,12 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
 @app.get("/")
 async def root():
-    return {
-        "name": "RIZQEN AI",
-        "service": "API",
-        "version": "0.1.0",
-        "docs": "/docs",
-        "message": "Built in Nigeria. Made for the World.",
-    }
+    return FileResponse("static/index.html")
 
 
 @app.get("/health")
@@ -61,7 +57,6 @@ async def list_models():
 async def chat_completions(request: ChatCompletionRequest):
     try:
         result = await create_chat_completion(request)
-        # Keep the provider's compatible response structure intact.
         return JSONResponse(content=result)
     except ProviderNotConfiguredError:
         raise HTTPException(
