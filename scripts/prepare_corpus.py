@@ -45,8 +45,8 @@ def main():
         if not isinstance(item, dict):
             parser.error("Each source entry must be an object.")
         required = ("path", "name", "license", "rights_confirmed")
-        if any(not item.get(key) for key in required):
-            parser.error("Every source needs path, name, license and rights_confirmed=true.")
+        if any(key not in item or item[key] in (None, "") for key in ("path", "name", "license")) or "rights_confirmed" not in item:
+            parser.error("Every source needs path, name, license and an explicit rights_confirmed value.")
         if item["rights_confirmed"] is not True:
             parser.error("Rights not confirmed for source: " + str(item.get("name")))
         source_path = (manifest_path.parent / item["path"]).resolve()
