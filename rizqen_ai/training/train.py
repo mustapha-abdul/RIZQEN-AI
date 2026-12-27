@@ -119,6 +119,9 @@ def main():
         print(f"Resumed checkpoint: {args.resume} (previous steps={previous_training.get('total_steps', previous_training.get('steps', 0))})")
 
     corpus_hash = hashlib.sha256(raw).hexdigest()
+    previous_hash = previous_training.get("corpus_sha256")
+    if previous_hash and previous_hash != corpus_hash:
+        parser.error("The corpus SHA-256 differs from the checkpoint. Use the original corpus to resume, or start a new experiment without --resume.")
     print(f"RIZQEN training | device={device} | corpus_bytes={len(raw):,} | sha256={corpus_hash}")
     print(f"Train bytes={train_data.numel():,} | validation bytes={val_data.numel():,} | additional_steps={args.steps}")
 
