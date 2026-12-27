@@ -3,7 +3,7 @@ from time import time
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse\nfrom fastapi.staticfiles import StaticFiles
 
 from rizqen_ai.config import settings
 from rizqen_ai.provider import (
