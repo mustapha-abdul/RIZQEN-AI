@@ -20,10 +20,8 @@ def main():
     model.eval()
     prompt = torch.tensor(list(args.prompt.encode("utf-8")), dtype=torch.long, device=device)[None, :]
     generated = model.generate(prompt, max_new_tokens=args.tokens)
-    print(generated[0].cpu().tolist())
     print(bytes(generated[0].cpu().tolist()).decode("utf-8", errors="replace"))
 
 
-if __
-main__":
+if __name__ == "__main__":
     main()
