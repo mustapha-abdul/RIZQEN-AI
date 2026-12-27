@@ -1,0 +1,28 @@
+name: RIZQEN model tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install API and model test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-training.txt
+      - name: Compile Python source
+        run: python -m compileall -q rizqen_ai scripts tests
+      - name: Run automated tests
+        run: pytest -q
