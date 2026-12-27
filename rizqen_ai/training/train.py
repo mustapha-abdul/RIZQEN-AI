@@ -70,7 +70,8 @@ def model_config(model):
 
 def main():
     parser = argparse.ArgumentParser(description="Train RIZQEN's byte-level Transformer from random initialization.")
-    parser.add_argument("--data", required=True, help="UTF-8 text corpus you have permission to use")
+    parser.add_argument("--data", required=True, help="UTF-8 training text corpus you have permission to use")
+    parser.add_argument("--validation-data", help="Optional separate UTF-8 validation corpus; recommended for prepared datasets")
     parser.add_argument("--steps", type=int, default=1000, help="Number of additional training steps for this run")
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--block-size", type=int, default=128)
@@ -97,6 +98,10 @@ def main():
     if not corpus_path.is_file():
         parser.error(f"Corpus not found: {corpus_path}")
     raw = corpus_path.read_bytes()
+    validation_path = Path(args.validation_data) if args.validation_data else None
+    validation_raw = validation_path.read_bytes() if validation_path else b""
+    if validation_path and not validation_path.is_file():
+        parser.error(f"Validation corpus not found: {validation_path}")
     if len(raw) < (args.block_size + 2) * 10:
         parser.error("Corpus is too small for separate training and validation batches. Add more licensed UTF-8 text or reduce block-size.")
     if len(raw) < 100_000:
@@ -108,8 +113,14 @@ def main():
         torch.cuda.manual_seed_all(args.seed)
 
     encoded = torch.tensor(list(raw), dtype=torch.long)
-    split_at = int(encoded.numel() * 0.9)
-    train_data, val_data = encoded[:split_at], encoded[split_at:]
+    if validation_path:
+        if len(validation_raw) <= args.block_size + 1:
+            parser.error("Validation corpus must contain more than block-size + 1 bytes.")
+        train_data = encoded
+        val_data = torch.tensor(list(validation_raw), dtype=torch.long)
+    else:
+        split_at = int(encoded.numel() * 0.9)
+        train_data, val_data = encoded[:split_at], encoded[split_at:]
     config = {"vocab_size": 256, "block_size": args.block_size, "n_embd": 128, "n_head": 4, "n_layer": 4, "dropout": 0.1}
     model = RizqenLanguageModel(**config).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
@@ -118,12 +129,12 @@ def main():
         previous_training = load_checkpoint(args.resume, model, optimizer, device)
         print(f"Resumed checkpoint: {args.resume} (previous steps={previous_training.get('total_steps', previous_training.get('steps', 0))})")
 
-    corpus_hash = hashlib.sha256(raw).hexdigest()
+    corpus_hash = hashlib.sha256(raw + b"\\0" + validation_raw).hexdigest()
     previous_hash = previous_training.get("corpus_sha256")
     if previous_hash and previous_hash != corpus_hash:
         parser.error("The corpus SHA-256 differs from the checkpoint. Use the original corpus to resume, or start a new experiment without --resume.")
     print(f"RIZQEN training | device={device} | corpus_bytes={len(raw):,} | sha256={corpus_hash}")
-    print(f"Train bytes={train_data.numel():,} | validation bytes={val_data.numel():,} | additional_steps={args.steps}")
+    print(f"Train bytes={train_data.numel():,} | validation bytes={val_data.numel():,} | separate_validation_file={bool(validation_path)} | additional_steps={args.steps}")
 
     model.train()
     metrics = estimate_loss(model, train_data, val_data, args.batch_size, args.block_size, device)
@@ -144,6 +155,8 @@ def main():
         "steps_this_run": args.steps,
         "total_steps": total_steps,
         "corpus_bytes": len(raw),
+        "validation_corpus_bytes": len(validation_raw) if validation_path else 0,
+        "separate_validation_file": bool(validation_path),
         "corpus_sha256": corpus_hash,
         "train_bytes": train_data.numel(),
         "validation_bytes": val_data.numel(),
