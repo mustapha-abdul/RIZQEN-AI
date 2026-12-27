@@ -1,8 +1,10 @@
 from contextlib import asynccontextmanager
+import os
 from time import time
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -13,6 +15,7 @@ from rizqen_ai.provider import (
     create_chat_completion,
 )
 from rizqen_ai.schemas import ChatCompletionRequest
+from rizqen_ai.training.inference import get_checkpoint_status, generate_from_checkpoint
 
 
 @asynccontextmanager
@@ -65,6 +68,41 @@ async def chat_completions(request: ChatCompletionRequest):
         )
     except ModelProviderError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
+
+
+class ExperimentalGenerateRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=2000)
+    max_new_tokens: int = Field(default=80, ge=1, le=128)
+    temperature: float = Field(default=0.8, gt=0.0, le=2.0)
+
+
+@app.get("/experimental/model")
+async def experimental_model_status():
+    """Report whether an experimental RIZQEN checkpoint is available."""
+    return get_checkpoint_status(os.getenv("RIZQEN_CHECKPOINT"))
+
+
+@app.post("/experimental/generate")
+async def experimental_generate(request: ExperimentalGenerateRequest):
+    """Sample raw text from the RIZQEN research model; not a production chat API."""
+    checkpoint_path = os.getenv("RIZQEN_CHECKPOINT")
+    status = get_checkpoint_status(checkpoint_path)
+    if not status["available"]:
+        raise HTTPException(status_code=503, detail=status["message"])
+    try:
+        return generate_from_checkpoint(
+            checkpoint_path,
+            request.prompt,
+            max_new_tokens=request.max_new_tokens,
+            temperature=request.temperature,
+        )
+    except ImportError:
+        raise HTTPException(
+            status_code=503,
+            detail="The training runtime is not installed on this server. Install requirements-training.txt to enable experimental inference.",
+        )
+    except (FileNotFoundError, ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @app.get("/health/ready")
