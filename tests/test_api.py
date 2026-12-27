@@ -20,7 +20,7 @@ def test_health_reports_service():
 
 
 def test_models_empty_when_provider_missing(monkeypatch):
-    monkeypatch.setattr("rizqen_ai.main.settings.provider_configured", False)
+    monkeypatch.setattr("rizqen_ai.main.settings", type("TestSettings", (), {"provider_configured": False})())
     response = client.get("/v1/models")
     assert response.status_code == 200
     assert response.json()["data"] == []
