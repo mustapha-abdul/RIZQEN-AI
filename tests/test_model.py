@@ -63,3 +63,25 @@ def test_checkpoint_rejects_incompatible_model(tmp_path):
     other_optimizer = torch.optim.AdamW(incompatible.parameters(), lr=1e-3)
     with pytest.raises(ValueError, match="configuration"):
         load_checkpoint(path, incompatible, other_optimizer, torch.device("cpu"))
+
+def test_attention_cannot_see_future_tokens():
+    torch.manual_seed(123)
+    model = RizqenLanguageModel(block_size=16, n_embd=32, n_head=4, n_layer=2, dropout=0.0)
+    model.eval()
+    first = torch.tensor([[1, 2, 3, 4, 5]])
+    changed_future = torch.tensor([[1, 2, 3, 99, 100]])
+    with torch.no_grad():
+        first_logits, _ = model(first)
+        changed_logits, _ = model(changed_future)
+    # Predictions at positions 0..2 must not depend on tokens at positions 3..4.
+    assert torch.allclose(first_logits[:, :3], changed_logits[:, :3], atol=1e-6)
+
+
+def test_generation_stays_within_vocabulary_and_context():
+    torch.manual_seed(7)
+    model = RizqenLanguageModel(block_size=8, n_embd=32, n_head=4, n_layer=1, dropout=0.0)
+    prompt = torch.tensor([[65, 66, 67]])
+    generated = model.generate(prompt, max_new_tokens=12, temperature=0.8)
+    assert generated.shape == (1, 15)
+    assert torch.all((generated >= 0) & (generated < 256))
+
