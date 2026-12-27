@@ -1,8 +1,6 @@
-# RIZQEN model training — first experiment
+# RIZQEN model training — research prototype
 
-This is a small decoder-only Transformer initialized with random weights. It is
-an educational/research starting point, **not a ChatGPT-level model** and not
-yet an instruction-following assistant.
+RIZQEN's current model is a small decoder-only Transformer initialized with random weights. It is an educational research system, **not a ChatGPT-level model** and not yet an instruction-following assistant.
 
 ## 1. Install
 
@@ -15,52 +13,36 @@ python -m venv .venv
 pip install -r requirements.txt -r requirements-training.txt
 ```
 
-PyTorch installation can vary by operating system and GPU. For NVIDIA GPUs,
-follow the official PyTorch installation selector to choose a CUDA-compatible
-wheel. CPU mode works for smoke tests but will be slow for meaningful training.
+For NVIDIA GPUs, install the PyTorch build that matches the machine's CUDA setup using the official PyTorch selector. CPU mode is suitable for smoke tests but is slow for meaningful pretraining.
 
 ## 2. Prepare a lawful corpus
 
-Put UTF-8 plain text in a local file such as `data/english_corpus.txt`.
-Only use text that RIZQEN has permission to train on: public-domain works,
-appropriately licensed datasets, or content for which we have explicit rights.
-Keep source names, licences, versions and download dates in a separate manifest.
-Do not commit large datasets or private/personal information to GitHub.
+Put UTF-8 plain text in a local file such as `data/english_corpus.txt`. Only use public-domain text, appropriately licensed datasets, or material RIZQEN has explicit rights to use. Keep source names, licence, version, retrieval date and any required attribution in a dataset manifest. Do not commit large datasets or private/personal information to GitHub.
 
-## 3. Run a smoke test
+## 3. Start a new experiment
 
 ```bash
-python -m rizqen_ai.training.train --data data/english_corpus.txt --steps 10 --batch-size 2 --block-size 64 --eval-interval 5 --out checkpoints/smoke-test.pt
+python -m rizqen_ai.training.train --data data/english_corpus.txt --steps 100 --batch-size 2 --block-size 64 --eval-interval 20 --device cpu --out checkpoints/rizqen-experiment.pt
 ```
 
-Then run a longer experiment only after confirming that the corpus is suitable
-and the hardware can handle it:
+The trainer records the corpus SHA-256, byte counts, device, training-step count and final train/validation losses. It also prints a short generated sample. That sample is a diagnostic of an untrained or partially trained byte model, not an assistant answer.
+
+## 4. Resume an experiment
 
 ```bash
-python -m rizqen_ai.training.train --data data/english_corpus.txt --steps 5000 --batch-size 16 --block-size 128 --out checkpoints/rizqen-0.1.pt
+python -m rizqen_ai.training.train --data data/english_corpus.txt --steps 100 --batch-size 2 --block-size 64 --eval-interval 20 --resume checkpoints/rizqen-experiment.pt --out checkpoints/rizqen-experiment.pt
 ```
 
-The trainer automatically uses CUDA when available, otherwise CPU. Use
-`--device cpu` or `--device cuda` to select explicitly.
+`--steps` means additional steps for this run. Resume restores model weights and optimizer state. The model configuration must match the checkpoint. Keep the same corpus when continuing an experiment; the recorded SHA-256 lets you check whether the corpus changed.
 
-## 4. What this prototype learns
+## 5. What the metrics mean
 
-The model predicts the next UTF-8 byte. Training loss measures next-byte
-prediction on held-out text. Lower validation loss is evidence of learning the
-corpus distribution, not proof of factual knowledge, reasoning, safety or
-assistant quality.
+The model predicts the next UTF-8 byte. Training and validation loss measure next-byte prediction on held-out portions of the supplied text. Lower validation loss can indicate that the model is learning patterns in that corpus; it does **not** establish factual accuracy, reasoning, safety, instruction following or general assistant quality.
 
-The current byte tokenizer is deliberately simple. A production language model
-will need a well-designed subword tokenizer, much larger and carefully governed
-datasets, extensive compute, checkpoint/resume support, distributed training,
-deduplication, evaluations, safety work and instruction tuning.
+The byte tokenizer is intentionally simple and inefficient. A capable language model needs a well-designed subword tokenizer, much larger and carefully governed datasets, substantial compute, robust evaluation, safety work and instruction tuning.
 
-## 5. Checkpoint and next milestones
+## 6. Checkpoints and next milestones
 
-The output checkpoint contains model weights, configuration and basic training
-metrics. Keep checkpoints private until reviewed; do not commit large weights
-to this source repository. Next work: checkpoint resume, tokenizer training,
-data quality pipeline, benchmark suite, instruction data and inference serving.
+Checkpoints include model weights, optimizer state, configuration and experiment metadata. Keep model weights private until reviewed; do not commit large checkpoints to this source repository. The GitHub CPU workflow is only for small reproducibility tests and is not a substitute for GPU training.
 
-Never present a model as RIZQEN-trained unless the training run, dataset
-provenance, checkpoint and evaluation results are recorded and reproducible.
+Never present a model as RIZQEN-trained unless the training run, dataset provenance, checkpoint and evaluation results are recorded and reproducible.
