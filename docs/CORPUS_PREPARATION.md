@@ -1,12 +1,12 @@
-# RIZQEN language and knowledge curriculum
+# Building RIZQEN's first proper training corpus
 
-This stage prepares the material from which RIZQEN's base model can learn language patterns and broad knowledge. It is **not** the assistant instruction-tuning stage.
+RIZQEN's own model is currently a small byte-level Transformer initialized from random weights. The next step is to prepare a traceable, high-quality dataset and run controlled experiments. This stage teaches language patterns and broad knowledge; it is not assistant instruction tuning.
 
-## Learning domains
+## 1. Learning domains
 
-The initial English-first curriculum is recorded in [../data/curriculum.json](../data/curriculum.json):
+The initial English-first curriculum is defined in ../data/curriculum.json. It covers:
 
-- Language and reading comprehension
+- Language, vocabulary, grammar and reading comprehension
 - Mathematics
 - Science
 - Computing and programming
@@ -14,43 +14,50 @@ The initial English-first curriculum is recorded in [../data/curriculum.json](..
 - Practical knowledge
 - Explanatory and reasoning-oriented text
 
-The target shares are planning targets for corpus balancing, not claims about the current dataset.
+The percentages in the curriculum are planning targets for balancing a future corpus, not a description of data already collected.
 
-## First candidate source: PleIAs Common Corpus
+## 2. What may enter the corpus
 
-The repository contains a streaming importer for [PleIAs Common Corpus](https://huggingface.co/datasets/PleIAs/common_corpus). Its dataset card describes multilingual text and document-level metadata including identifier, collection, licence, title, creator, language and text. The full collection is extremely large, so RIZQEN's importer applies strict document and byte caps.
+Use only text that is public domain, explicitly licensed for the intended machine-learning use, or covered by written permission. Do not use private chats, personal records, credentials, leaked data, or copyrighted books/articles copied without permission. A webpage being publicly readable does not automatically grant training rights.
+
+Prefer accurate, well-edited educational material over raw volume. Keep source and document provenance. Review attribution, share-alike, non-commercial and other licence conditions before training or commercial use.
+
+## 3. Obtain a small open English candidate subset
+
+The repository includes a streaming importer for PleIAs Common Corpus. Its dataset card describes multilingual text and document-level metadata including identifier, collection, licence, title, creator, language and text. The complete collection is extremely large, so do not download it all. The importer applies document and byte caps and currently keeps only exact public-domain and CC0 licence labels.
 
 Install the optional dependency and fetch a small candidate sample:
 
-```bash
-pip install -r requirements-dataset.txt
-python scripts/download_common_corpus_subset.py --max-documents 2000 --max-bytes 50000000 --max-scanned 500000
-```
+    pip install -r requirements-dataset.txt
+    python scripts/download_common_corpus_subset.py --max-documents 2000 --max-bytes 50000000 --max-scanned 500000
 
-The output includes:
-- `common_corpus_en.txt`: candidate text only
-- `document_provenance.jsonl`: document-level source and licence metadata
-- `download_manifest.json`: retrieval limits, counts and hashes
-- `sources.json`: a source manifest deliberately marked `rights_confirmed: false`
+The output includes common_corpus_en.txt, document_provenance.jsonl, download_manifest.json and sources.json. The generated source manifest is deliberately marked rights_confirmed: false. The importer does not certify legal rights.
 
-The importer currently keeps only exact public-domain and CC0 licence labels. This is a conservative filter, not a legal determination. The dataset card says documents carry individual licensing information; review those records and applicable terms before approving any data, especially for commercial training. See the [dataset card](https://huggingface.co/datasets/PleIAs/common_corpus) for scope and field descriptions.
+## 4. Mandatory human review before training
 
-## Mandatory human review before training
-
-1. Inspect `download_manifest.json` and `document_provenance.jsonl`.
-2. Check the source terms and retained documents' licence/provenance.
+1. Inspect download_manifest.json and document_provenance.jsonl.
+2. Check the dataset terms and retained documents' licence/provenance.
 3. Confirm that each retained document is appropriate for the intended training and use.
-4. Only after that review, change `rights_confirmed` to `true` in the local `sources.json`.
-5. Run corpus preparation:
+4. Only after that review, change rights_confirmed to true in the local sources.json.
+5. Prepare the corpus:
 
-```bash
-python scripts/prepare_corpus.py --manifest data/common-corpus-subset/sources.json --out-dir data/prepared
-```
+    python scripts/prepare_corpus.py --manifest data/common-corpus-subset/sources.json --out-dir data/prepared
 
 The preparation script refuses unconfirmed sources. Do not commit large corpora or personal data to Git.
 
-## What this stage can and cannot teach
+## 5. Train with a held-out validation set
 
-Next-token pretraining can help the model learn spelling, syntax, word relationships, styles and domain patterns. It does not automatically produce a dependable chatbot, current factual knowledge, or step-by-step reasoning. A separate instruction dataset, fine-tuning stage, retrieval/evaluation strategy and robust benchmarks will be needed later.
+    python -m rizqen_ai.training.train --data data/prepared/train.txt --validation-data data/prepared/validation.txt --steps 100 --batch-size 2 --block-size 64 --eval-interval 20 --device cpu --out checkpoints/rizqen-experiment.pt
 
-Never describe a candidate download as approved training data, or a falling training loss as proof of intelligence.
+CPU is for smoke tests and small experiments. A meaningful model will require much more text, a better subword tokenizer, larger compute, careful training schedules and evaluation. Do not treat a falling next-token loss as proof of conversation ability.
+
+## 6. What comes after corpus preparation
+
+1. Audit source licences, text quality, topic coverage and language balance.
+2. Replace byte-level tokenization with a trained subword tokenizer and version it with the model.
+3. Run reproducible pretraining experiments and compare held-out loss.
+4. Build a separate instruction dataset authored or licensed for this purpose.
+5. Fine-tune for assistant behaviour, then evaluate factuality, reasoning, refusal behaviour and robustness.
+6. Only connect a checkpoint to the public chat interface after it passes practical evaluation and resource checks.
+
+Never label the current experimental checkpoint a capable assistant. It is a from-scratch research model, and that distinction must remain visible.

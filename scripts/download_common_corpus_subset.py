@@ -14,8 +14,6 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-# Keep the first RIZQEN corpus conservative. Do not silently treat attribution
-# or other free licences as equivalent to public domain/CC0.
 ALLOWED_LICENSES = {
     "public domain", "public-domain", "public_domain", "pd",
     "cc0", "cc0 1.0", "cc0-1.0", "cc0 1.0 universal",
@@ -27,7 +25,7 @@ def sha256(data: bytes) -> str:
 
 
 def norm(value) -> str:
-    return re.sub(r"\\s+", " ", str(value or "")).strip().lower()
+    return re.sub(r"\s+", " ", str(value or "")).strip().lower()
 
 
 def main():
@@ -55,7 +53,7 @@ def main():
     accepted = 0
     scanned = 0
     skipped = {"language": 0, "license": 0, "empty_or_duplicate": 0, "oversize": 0}
-    with text_path.open("w", encoding="utf-8", newline="\\n") as text_out, provenance_path.open("w", encoding="utf-8") as meta_out:
+    with text_path.open("w", encoding="utf-8", newline="\n") as text_out, provenance_path.open("w", encoding="utf-8") as meta_out:
         for row in dataset:
             scanned += 1
             if scanned > args.max_scanned:
@@ -83,7 +81,7 @@ def main():
             if accepted >= args.max_documents or total_bytes + len(encoded) > args.max_bytes:
                 break
             seen.add(digest)
-            text_out.write(text.replace("\\r\\n", "\\n").replace("\\r", "\\n") + "\\n\\n")
+            text_out.write(text.replace("\r\n", "\n").replace("\r", "\n") + "\n\n")
             record = {
                 "identifier": row.get("identifier"),
                 "title": row.get("title"),
@@ -95,7 +93,7 @@ def main():
                 "text_bytes": len(encoded),
                 "rights_review_status": "pending_human_review",
             }
-            meta_out.write(json.dumps(record, ensure_ascii=False) + "\\n")
+            meta_out.write(json.dumps(record, ensure_ascii=False) + "\n")
             total_bytes += len(encoded)
             accepted += 1
 
@@ -122,9 +120,7 @@ def main():
             "and attribution requirements before use, especially commercial use."
         ),
     }
-    (out_dir / "download_manifest.json").write_text(json.dumps(summary, indent=2) + "\\n", encoding="utf-8")
-    # Intentionally false: prepare_corpus.py will refuse this source until a
-    # human has reviewed the retained documents and explicitly approves it.
+    (out_dir / "download_manifest.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     source_manifest = {
         "sources": [{
             "path": text_path.name,
@@ -134,7 +130,7 @@ def main():
             "review_required": True,
         }]
     }
-    (out_dir / "sources.json").write_text(json.dumps(source_manifest, indent=2) + "\\n", encoding="utf-8")
+    (out_dir / "sources.json").write_text(json.dumps(source_manifest, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
 
 
