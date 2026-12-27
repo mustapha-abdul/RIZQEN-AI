@@ -1,6 +1,11 @@
 name: RIZQEN CPU training
 
 on:
+  push:
+    paths:
+      - "rizqen_ai/training/**"
+      - "data/smoke_corpus.txt"
+      - ".github/workflows/train-model.yml"
   workflow_dispatch:
     inputs:
       steps:
@@ -45,9 +50,9 @@ jobs:
         run: |
           python -m rizqen_ai.training.train \
             --data data/smoke_corpus.txt \
-            --steps "${{ inputs.steps }}" \
+            --steps "${{ inputs.steps || '20' }}" \
             --batch-size 2 \
-            --block-size "${{ inputs.block_size }}" \
+            --block-size "${{ inputs.block_size || '64' }}" \
             --eval-interval 10 \
             --device cpu \
             --out checkpoints/rizqen-cpu-experiment.pt
