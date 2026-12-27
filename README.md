@@ -4,7 +4,7 @@
 
 RIZQEN AI is an independent AI platform project by RIZQEN INTERNATIONAL. The goal is to build useful AI products and developer infrastructure, starting with a reliable API foundation and expanding carefully over time.
 
-> **Honest status:** this repository is the early software foundation. It does not contain a model trained by RIZQEN, and it does not claim to. The first release connects to an explicitly configured OpenAI-compatible model provider. Model ownership and training are longer-term research and engineering goals.
+> **Honest status:** RIZQEN has completed a tiny from-scratch CPU training experiment using its own byte-level Transformer and a small original smoke corpus. This proves the training pipeline works; it does **not** create a useful general-purpose assistant. The web chat still requires an explicitly configured OpenAI-compatible provider. The experimental checkpoint runtime is separate and must be explicitly supplied to the server.
 
 ## First milestone
 
@@ -36,7 +36,7 @@ To enable actual model responses, set `MODEL_BASE_URL`, `MODEL_API_KEY`, and `MO
 
 - `GET /health` — service status and provider configuration status.
 - `GET /v1/models` — the configured model, if any.
-- `POST /v1/chat/completions` — OpenAI-compatible chat completion request.
+- `POST /v1/chat/completions` — OpenAI-compatible chat completion request (requires a configured provider).\n- `GET /experimental/model` — reports whether a local RIZQEN research checkpoint is available.\n- `POST /experimental/generate` — generates raw next-byte samples from that checkpoint; not an assistant/chat endpoint.
 
 Example:
 
@@ -45,6 +45,22 @@ curl http://127.0.0.1:8000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{"model":"configured-model","messages":[{"role":"user","content":"Hello"}]}'
 ```
+
+### Experimental checkpoint inference
+
+Install the training dependency as well as the API dependencies:
+
+```bash
+pip install -r requirements.txt -r requirements-training.txt
+```
+
+Set `RIZQEN_CHECKPOINT` to the path of a checkpoint created by the RIZQEN training script, then start the API. For example:
+
+```bash
+RIZQEN_CHECKPOINT=checkpoints/rizqen-0.1.pt uvicorn rizqen_ai.main:app --reload
+```
+
+Check `GET /experimental/model`, then send `POST /experimental/generate` with JSON such as `{"prompt":"RIZQEN","max_new_tokens":40,"temperature":0.8}`. The generated text is an unaligned research sample and may be incoherent. The hosted Render service does not have a checkpoint configured by default.
 
 ## Architecture direction
 
