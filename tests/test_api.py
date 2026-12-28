@@ -43,6 +43,7 @@ def test_chat_returns_clear_error_without_provider(monkeypatch):
 
 def test_experimental_model_reports_unconfigured(monkeypatch):
     monkeypatch.delenv("RIZQEN_CHECKPOINT", raising=False)
+    monkeypatch.setenv("RIZQEN_NUMPY_CHECKPOINT", "/tmp/rizqen-test-checkpoint-does-not-exist.npz")
     response = client.get("/experimental/model")
     assert response.status_code == 200
     assert response.json()["available"] is False
@@ -51,6 +52,7 @@ def test_experimental_model_reports_unconfigured(monkeypatch):
 
 def test_experimental_generate_requires_checkpoint(monkeypatch):
     monkeypatch.delenv("RIZQEN_CHECKPOINT", raising=False)
+    monkeypatch.setenv("RIZQEN_NUMPY_CHECKPOINT", "/tmp/rizqen-test-checkpoint-does-not-exist.npz")
     response = client.post(
         "/experimental/generate",
         json={"prompt": "Hello RIZQEN"},
