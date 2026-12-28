@@ -1,0 +1,74 @@
+name: Continue RIZQEN foundation training
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/continue-training.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  continue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - name: Check out RIZQEN
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download the first foundation checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: rizqen-foundation-checkpoint
+          path: artifacts/checkpoint
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 52331480472
+      - name: Download the exact training and validation corpus
+        uses: actions/download-artifact@v4
+        with:
+          name: rizqen-foundation-training-data
+          path: artifacts/data
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 52331480472
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU training runtime
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu -r requirements-training.txt
+      - name: Verify the exact corpus and checkpoint are present
+        run: |
+          test -s artifacts/checkpoint/rizqen-foundation-experiment.pt
+          test -s artifacts/data/prepared/train.txt
+          test -s artifacts/data/prepared/validation.txt
+      - name: Continue training from the existing RIZQEN weights
+        run: |
+          python -m rizqen_ai.training.train \
+            --data artifacts/data/prepared/train.txt \
+            --validation-data artifacts/data/prepared/validation.txt \
+            --resume artifacts/checkpoint/rizqen-foundation-experiment.pt \
+            --steps 20000 \
+            --batch-size 8 \
+            --block-size 128 \
+            --learning-rate 0.0002 \
+            --eval-interval 1000 \
+            --device cpu \
+            --sample-tokens 0 \
+            --out checkpoints/rizqen-foundation-v2.pt
+      - name: Upload improved RIZQEN checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: rizqen-foundation-checkpoint-v2
+          path: checkpoints/rizqen-foundation-v2.pt
+          retention-days: 14
