@@ -9,22 +9,22 @@
     "dropout": 0.1
   },
   "training": {
-    "steps_this_run": 1200,
-    "total_steps": 1200,
+    "steps_this_run": 20000,
+    "total_steps": 21200,
     "corpus_bytes": 11414947,
     "validation_corpus_bytes": 426513,
     "separate_validation_file": true,
     "corpus_sha256": "eff098cf60d2cd567a9ff4a0403babe0aa2f723e0342eb37d767a83390c32486",
     "train_bytes": 11414947,
     "validation_bytes": 426513,
-    "from_scratch": true,
-    "resumed_from": null,
+    "from_scratch": false,
+    "resumed_from": "artifacts/checkpoint/rizqen-foundation-experiment.pt",
     "seed": 42,
-    "final_train_loss": 2.3747365474700928,
-    "final_validation_loss": 2.358509564399719,
+    "final_train_loss": 1.5334352135658265,
+    "final_validation_loss": 1.522929584980011,
     "device": "cpu"
   },
-  "weights_sha256": "118dd8951335c8de9c0d4657d321f9860d2e32de3a82f60f4120cc01ff2355a5",
-  "source_checkpoint": "rizqen-foundation-experiment.pt",
+  "weights_sha256": "9bc0639542ff8cc814e325e2100a01aa1cd10702a3dac9d3a4e46e75059533a6",
+  "source_checkpoint": "rizqen-foundation-v2.pt",
   "runtime": "NumPy CPU inference; PyTorch is not required on the web server"
 }
