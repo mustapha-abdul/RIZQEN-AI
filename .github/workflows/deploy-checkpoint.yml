@@ -1,0 +1,48 @@
+name: Export and deploy RIZQEN foundation checkpoint
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/deploy-checkpoint.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out latest RIZQEN source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download the successful foundation training checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: rizqen-foundation-checkpoint
+          path: artifacts
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 52331480472
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Export compact NumPy inference weights
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-training.txt numpy
+          python scripts/export_numpy_checkpoint.py \
+            --checkpoint artifacts/rizqen-foundation-experiment.pt \
+            --out checkpoints/rizqen-foundation.npz
+      - name: Commit the exported RIZQEN weights for Render deployment
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add checkpoints/rizqen-foundation.npz checkpoints/rizqen-foundation.json
+          git commit -m "Add exported RIZQEN foundation checkpoint"
+          git push origin HEAD:main
