@@ -1,0 +1,43 @@
+name: Build RIZQEN candidate knowledge corpus
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/download_common_corpus_subset.py"
+      - ".github/workflows/prepare-corpus.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Check out RIZQEN
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dataset tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dataset.txt
+      - name: Stream a small English public-domain / CC0 candidate subset
+        run: |
+          python scripts/download_common_corpus_subset.py \
+            --out-dir data/common-corpus-subset \
+            --max-documents 500 \
+            --max-bytes 12000000 \
+            --max-scanned 100000 \
+            --shuffle-buffer 1000
+      - name: Upload candidate corpus and provenance for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: rizqen-candidate-knowledge-corpus
+          path: data/common-corpus-subset/
+          retention-days: 14

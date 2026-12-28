@@ -16,7 +16,8 @@ from datasets import load_dataset
 
 ALLOWED_LICENSES = {
     "public domain", "public-domain", "public_domain", "pd",
-    "cc0", "cc0 1.0", "cc0-1.0", "cc0 1.0 universal",
+    "cc0", "cc0 1.0", "cc0-1.0", "cc0 1.0 universal", "cc0 on wikidata",
+    "us federal public domain", "public domain (us)",
 }
 
 
@@ -87,7 +88,11 @@ def main():
                 "title": row.get("title"),
                 "creator": row.get("creator"),
                 "collection": row.get("collection"),
+                "open_type": row.get("open_type", row.get("open type")),
+                "curator": row.get("curator"),
+                "date": row.get("date"),
                 "language": row.get("language"),
+                "language_type": row.get("language_type"),
                 "license": row.get("license"),
                 "text_sha256": digest,
                 "text_bytes": len(encoded),
