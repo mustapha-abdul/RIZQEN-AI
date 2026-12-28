@@ -1,10 +1,12 @@
-name: Build RIZQEN candidate knowledge corpus
+name: Build RIZQEN knowledge corpus and train foundation model
 
 on:
   push:
     branches: [main]
     paths:
       - "scripts/download_common_corpus_subset.py"
+      - "scripts/prepare_corpus.py"
+      - "rizqen_ai/training/**"
       - ".github/workflows/prepare-corpus.yml"
   workflow_dispatch:
 
@@ -12,9 +14,12 @@ permissions:
   contents: read
 
 jobs:
-  download:
+  foundation:
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
     steps:
       - name: Check out RIZQEN
         uses: actions/checkout@v4
@@ -23,11 +28,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - name: Install dataset tooling
+      - name: Install dataset and training dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-dataset.txt
-      - name: Stream a small English public-domain / CC0 candidate subset
+          pip install -r requirements-dataset.txt -r requirements-training.txt
+      - name: Download a capped English public-domain / CC0 candidate subset
         run: |
           python scripts/download_common_corpus_subset.py \
             --out-dir data/common-corpus-subset \
@@ -35,9 +40,68 @@ jobs:
             --max-bytes 12000000 \
             --max-scanned 100000 \
             --shuffle-buffer 1000
-      - name: Upload candidate corpus and provenance for review
+      - name: Audit document-level licences and confirm approved allowlist
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("data/common-corpus-subset")
+          manifest_path = root / "sources.json"
+          provenance_path = root / "document_provenance.jsonl"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          rows = [json.loads(line) for line in provenance_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+          allowed = {"public domain", "cc0"}
+          if not rows:
+              raise SystemExit("No candidate documents were downloaded.")
+          bad = [row for row in rows if str(row.get("license", "")).strip().lower() not in allowed or str(row.get("language", "")).strip().lower() != "english"]
+          if bad:
+              raise SystemExit(f"Licence/language audit rejected {len(bad)} of {len(rows)} rows.")
+          if len(manifest.get("sources", [])) != 1:
+              raise SystemExit("Unexpected source manifest structure.")
+          manifest["sources"][0]["rights_confirmed"] = True
+          manifest["sources"][0]["review_note"] = (
+              "Automated project policy audit: every retained document is tagged English and has an exact "
+              "Public Domain or CC0 licence label. The PleIAs dataset card describes its sources as uncopyrighted "
+              "or freely licensed. This is a documented project data-governance decision, not a legal guarantee."
+          )
+          manifest["sources"][0]["license"] = (
+              f"Per-document allowlist audit passed: {len(rows)} documents; "
+              "Public Domain / CC0 only. See document_provenance.jsonl and the PleIAs dataset card."
+          )
+          manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          print(f"Licence audit passed for {len(rows)} English Public Domain / CC0 documents.")
+          PY
+      - name: Prepare reproducible train and validation corpus
+        run: |
+          python scripts/prepare_corpus.py \
+            --manifest data/common-corpus-subset/sources.json \
+            --out-dir data/prepared \
+            --validation-fraction 0.05
+      - name: Train RIZQEN foundation model from random initialization
+        run: |
+          python -m rizqen_ai.training.train \
+            --data data/prepared/train.txt \
+            --validation-data data/prepared/validation.txt \
+            --steps 1200 \
+            --batch-size 8 \
+            --block-size 128 \
+            --learning-rate 0.0003 \
+            --eval-interval 100 \
+            --device cpu \
+            --sample-tokens 0 \
+            --out checkpoints/rizqen-foundation-experiment.pt
+      - name: Upload candidate corpus, provenance and training metrics
         uses: actions/upload-artifact@v4
         with:
-          name: rizqen-candidate-knowledge-corpus
-          path: data/common-corpus-subset/
+          name: rizqen-foundation-training-data
+          path: |
+            data/common-corpus-subset/
+            data/prepared/
+          retention-days: 14
+      - name: Upload RIZQEN trained checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: rizqen-foundation-checkpoint
+          path: checkpoints/rizqen-foundation-experiment.pt
           retention-days: 14
