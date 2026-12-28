@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "config": {
+    "vocab_size": 256,
+    "block_size": 128,
+    "n_embd": 128,
+    "n_head": 4,
+    "n_layer": 4,
+    "dropout": 0.1
+  },
+  "training": {
+    "steps_this_run": 1200,
+    "total_steps": 1200,
+    "corpus_bytes": 11414947,
+    "validation_corpus_bytes": 426513,
+    "separate_validation_file": true,
+    "corpus_sha256": "eff098cf60d2cd567a9ff4a0403babe0aa2f723e0342eb37d767a83390c32486",
+    "train_bytes": 11414947,
+    "validation_bytes": 426513,
+    "from_scratch": true,
+    "resumed_from": null,
+    "seed": 42,
+    "final_train_loss": 2.3747365474700928,
+    "final_validation_loss": 2.358509564399719,
+    "device": "cpu"
+  },
+  "weights_sha256": "118dd8951335c8de9c0d4657d321f9860d2e32de3a82f60f4120cc01ff2355a5",
+  "source_checkpoint": "rizqen-foundation-experiment.pt",
+  "runtime": "NumPy CPU inference; PyTorch is not required on the web server"
+}
