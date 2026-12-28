@@ -69,7 +69,7 @@ jobs:
               f"Per-document allowlist audit passed: {len(rows)} documents; "
               "Public Domain / CC0 only. See document_provenance.jsonl and the PleIAs dataset card."
           )
-          manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
           print(f"Licence audit passed for {len(rows)} English Public Domain / CC0 documents.")
           PY
       - name: Prepare reproducible train and validation corpus
