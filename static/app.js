@@ -127,11 +127,16 @@ async function sendMessage(text) {
       answer = data.choices?.[0]?.message?.content;
       if (!answer) throw new Error("The model returned an empty response.");
     } else if (health.local_model_available) {
-      const response = await fetch("/experimental/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, max_new_tokens: 80, temperature: 0.8 })
-      });
+      let response;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        response = await fetch("/experimental/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, max_new_tokens: 24, temperature: 0.8 })
+        });
+        if (response.status < 500 || attempt === 2) break;
+        await new Promise(resolve => setTimeout(resolve, 2500));
+      }
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "The RIZQEN model could not generate text.");
       answer = (data.text || "(The model produced no visible text.)") +
