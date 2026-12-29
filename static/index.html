@@ -23,7 +23,7 @@
       <div class="side-label">WORKSPACE</div>
       <nav class="nav-links">
         <button class="nav-link active" data-view="chat"><span>◈</span> Chat</button>
-        <button class="nav-link" data-view="explore"><span>⌘</span> Explore</button>
+        
       </nav>
       <div class="history-head"><span>RECENT</span><button id="clearHistory" title="Clear recent chats">•••</button></div>
       <div class="history-list" id="historyList"><div class="empty-history">Your conversations will appear here.</div></div>
@@ -44,7 +44,7 @@
       <header class="topbar">
         <button class="icon-button menu-button" id="menuButton" aria-label="Open menu">☰</button>
         <div class="mobile-brand"><span class="brand-mark small">R</span> RIZQEN <b>AI</b></div>
-        <div class="model-pill"><span class="status-dot"></span><span id="modelLabel">RIZQEN Foundation 0.1</span><span class="chevron">⌄</span></div>
+        <div class="model-pill"><span class="status-dot"></span><span id="modelLabel">RIZQEN AI</span><span class="chevron">⌄</span></div>
         <div class="top-actions"><span class="top-status" id="connectionStatus">Checking connection</span><button class="icon-button" id="themeButton" aria-label="Toggle appearance">☼</button></div>
       </header>
       <section class="chat-stage" id="chatStage">
@@ -52,11 +52,11 @@
           <div class="orb-wrap"><div class="orb"><span>R</span></div></div>
           <div class="eyebrow">A NEW WAY TO THINK</div>
           <h1>Ideas start here.<br><span>Let's build something.</span></h1>
-          <p class="welcome-copy">This is RIZQEN’s first foundation-model preview. Try a short prompt to inspect raw generated text. It is not yet a reliable conversational assistant.</p>
+          <p class="welcome-copy" id="welcomeCopy">This is RIZQEN’s first foundation-model preview. Try a short prompt to inspect raw generated text. It is not yet a reliable conversational assistant.</p>
           <div class="suggestions">
-            <button class="suggestion" data-prompt="The history of science begins with"><span class="suggestion-icon violet">✧</span><span><b>Learn something</b><small>Break down a complex topic</small></span><span class="suggestion-arrow">↗</span></button>
-            <button class="suggestion" data-prompt="Mathematics is the study of"><span class="suggestion-icon blue">⌁</span><span><b>Plan a project</b><small>Turn an idea into clear steps</small></span><span class="suggestion-arrow">↗</span></button>
-            <button class="suggestion" data-prompt="A computer program is"><span class="suggestion-icon pink">✳</span><span><b>Explore ideas</b><small>Think through new possibilities</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Explain how vaccines work in simple terms"><span class="suggestion-icon violet">✧</span><span><b>Learn something</b><small>Break down a complex topic</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Help me plan a small business step by step"><span class="suggestion-icon blue">⌁</span><span><b>Plan a project</b><small>Turn an idea into clear steps</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Give me five creative app ideas for students"><span class="suggestion-icon pink">✳</span><span><b>Explore ideas</b><small>Think through new possibilities</small></span><span class="suggestion-arrow">↗</span></button>
           </div>
         </div>
         <div class="messages" id="messages" aria-live="polite"></div>
@@ -65,11 +65,11 @@
         <form class="composer" id="chatForm">
           <textarea id="messageInput" rows="1" placeholder="Enter a short prompt to test RIZQEN’s foundation model..." aria-label="Write your message"></textarea>
           <div class="composer-toolbar">
-            <div class="composer-tools"><button type="button" class="tool-button" id="attachButton">＋ <span>Attach</span></button><input type="file" id="fileInput" hidden><button type="button" class="tool-button" id="reasonButton">✧ <span>Reasoning</span><i class="toggle-dot"></i></button></div>
+            <div class="composer-tools"><button type="button" class="tool-button" id="attachButton">＋ <span>Attach</span></button><input type="file" id="fileInput" accept=".txt,.md,.csv,.json,.py,.js,.html,.css,text/*" hidden></div>
             <div class="send-area"><span class="enter-hint">Enter to send</span><button class="send-button" id="sendButton" type="submit" aria-label="Send message">↑</button></div>
           </div>
         </form>
-        <p class="disclaimer">Early research preview: generated text may be incoherent or incorrect. Do not rely on it for decisions.</p>
+        <p class="disclaimer" id="disclaimer">Early research preview: generated text may be incoherent or incorrect. Do not rely on it for decisions.</p>
       </footer>
     </main>
   </div>

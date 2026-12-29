@@ -6,6 +6,14 @@ RIZQEN AI is an independent AI platform project by RIZQEN INTERNATIONAL. The goa
 
 > **Honest status:** RIZQEN has completed a tiny from-scratch CPU training experiment using its own byte-level Transformer and a small original smoke corpus. This proves the training pipeline works; it does **not** create a useful general-purpose assistant. The web chat still requires an explicitly configured OpenAI-compatible provider. The experimental checkpoint runtime is separate and must be explicitly supplied to the server.
 
+## Turn chat on
+
+1. Create a free API key at https://console.groq.com/keys.
+2. In the Render dashboard, open the service, then Environment, and add `MODEL_API_KEY` with that key.
+3. Save and deploy.
+
+The default model is `openai/gpt-oss-20b` hosted by Groq. It is a third-party model, not one RIZQEN trained. To use another OpenAI-compatible provider, set `MODEL_BASE_URL` and `MODEL_NAME` too. Request limits are set by `RATE_LIMIT_PER_MINUTE` and `GLOBAL_RATE_LIMIT_PER_MINUTE`.
+
 ## First milestone
 
 - FastAPI backend with health and model discovery endpoints.
@@ -30,13 +38,14 @@ uvicorn rizqen_ai.main:app --reload
 
 Open the interactive API docs at http://127.0.0.1:8000/docs.
 
-To enable actual model responses, set `MODEL_BASE_URL`, `MODEL_API_KEY`, and `MODEL_NAME` in `.env` to credentials and a model endpoint you are authorised to use. Never commit secrets. The backend does not silently choose or impersonate a model.
+To enable model responses locally, set `MODEL_API_KEY` in `.env`. Never commit secrets. The backend does not silently choose or impersonate a model.
 
 ## API
 
 - `GET /health` — service status and provider configuration status.
 - `GET /v1/models` — the configured model, if any.
-- `POST /v1/chat/completions` — OpenAI-compatible chat completion request (requires a configured provider).\n- `GET /experimental/model` — reports whether a local RIZQEN research checkpoint is available.\n- `POST /experimental/generate` — generates raw next-byte samples from that checkpoint; not an assistant/chat endpoint.
+- `POST /v1/chat/completions` — OpenAI-compatible chat completion request (requires a configured provider).
+- `GET /experimental/model` — reports whether a local RIZQEN research checkpoint is available.\n- `POST /experimental/generate` — generates raw next-byte samples from that checkpoint; not an assistant/chat endpoint.
 
 Example:
 
