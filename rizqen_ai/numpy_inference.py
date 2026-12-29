@@ -113,7 +113,7 @@ class NumpyRizqenModel:
         return _linear(x, self.weights["lm_head.weight"])
 
     def generate(self, prompt: str, max_new_tokens: int = 80, temperature: float = 0.8,
-                 seed: int = 42) -> dict:
+                 seed: int | None = None) -> dict:
         if not prompt:
             raise ValueError("Prompt must not be empty.")
         if not 1 <= max_new_tokens <= 256 or not 0.05 <= temperature <= 2.0:

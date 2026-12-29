@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
+from functools import lru_cache
 import os
 from time import time
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -14,6 +15,7 @@ from rizqen_ai.provider import (
     ProviderNotConfiguredError,
     create_chat_completion,
 )
+from rizqen_ai.ratelimit import RateLimiter
 from rizqen_ai.schemas import ChatCompletionRequest
 from rizqen_ai.training.inference import get_checkpoint_status, generate_from_checkpoint
 from rizqen_ai.numpy_inference import NumpyRizqenModel, get_numpy_checkpoint_status
@@ -31,6 +33,24 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
+limiter = RateLimiter()
+
+
+def enforce_rate_limit(request: Request) -> None:
+    # The forwarded address can be spoofed, so the global cap is the backstop.
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    client = forwarded or (request.client.host if request.client else "unknown")
+    if not limiter.allow({
+        f"client:{client}": settings.rate_limit_per_minute,
+        "global": settings.global_rate_limit_per_minute,
+    }):
+        raise HTTPException(status_code=429, detail="Too many requests. Please wait a minute and try again.")
+
+
+@lru_cache(maxsize=1)
+def load_numpy_model(path: str) -> NumpyRizqenModel:
+    return NumpyRizqenModel(path)
 
 
 @app.get("/")
@@ -59,17 +79,19 @@ async def list_models():
 
 
 @app.post("/v1/chat/completions")
-async def chat_completions(request: ChatCompletionRequest):
+async def chat_completions(request: ChatCompletionRequest, http_request: Request):
+    if settings.provider_configured:
+        enforce_rate_limit(http_request)
     try:
         result = await create_chat_completion(request)
         return JSONResponse(content=result)
     except ProviderNotConfiguredError:
         raise HTTPException(
             status_code=503,
-            detail="No model provider is configured. Set MODEL_BASE_URL and MODEL_NAME to enable chat.",
+            detail="No model provider is configured. Set MODEL_API_KEY on the server to enable chat.",
         )
     except ModelProviderError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise HTTPException(status_code=exc.status_code, detail=str(exc))
 
 
 class ExperimentalGenerateRequest(BaseModel):
@@ -89,13 +111,14 @@ async def experimental_model_status():
 
 
 @app.post("/experimental/generate")
-async def experimental_generate(request: ExperimentalGenerateRequest):
+def experimental_generate(request: ExperimentalGenerateRequest, http_request: Request):
     """Sample raw text from the RIZQEN research model; not a production chat API."""
+    enforce_rate_limit(http_request)
     numpy_path = os.getenv("RIZQEN_NUMPY_CHECKPOINT", "checkpoints/rizqen-foundation.npz")
     numpy_status = get_numpy_checkpoint_status(numpy_path)
     if numpy_status["available"]:
         try:
-            model = NumpyRizqenModel(numpy_path)
+            model = load_numpy_model(numpy_path)
             return model.generate(request.prompt, max_new_tokens=request.max_new_tokens, temperature=request.temperature)
         except (FileNotFoundError, ValueError, RuntimeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc))

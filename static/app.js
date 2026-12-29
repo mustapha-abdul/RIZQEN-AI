@@ -1,5 +1,6 @@
 const $ = selector => document.querySelector(selector);
-const state = { messages: [], history: [], reasoning: false, busy: false };
+const STORAGE_KEY = "rizqen-history";
+const state = { messages: [], history: loadHistory(), currentId: Date.now(), busy: false, connected: false };
 const input = $("#messageInput");
 const messages = $("#messages");
 const welcome = $("#welcome");
@@ -10,13 +11,40 @@ function setConnection(value) {
   $("#connectionStatus").textContent = value;
 }
 
+function loadHistory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history.slice(0, 12)));
+  } catch {}
+}
+
+function applyMode(connected) {
+  state.connected = connected;
+  input.placeholder = connected ? "Ask RIZQEN anything..." : "Enter a short prompt to test RIZQEN’s foundation model...";
+  $("#welcomeCopy").textContent = connected
+    ? "Ask a question, plan something or explore an idea."
+    : "Chat is not switched on yet. Messages show raw samples from RIZQEN’s experimental foundation model.";
+  $("#disclaimer").textContent = connected
+    ? "Answers come from a third-party model and can be wrong. Check important facts. Don’t share private information."
+    : "Early research preview: generated text is incoherent. Do not rely on it for decisions.";
+}
+
 async function checkHealth() {
   try {
     const response = await fetch("/health");
     const health = await response.json();
+    applyMode(Boolean(health.model_provider_configured));
     if (health.model_provider_configured) {
-      setConnection("Connected model");
-      $("#modelLabel").textContent = "Connected model";
+      setConnection("Online");
+      $("#modelLabel").textContent = "RIZQEN AI";
     } else if (health.local_model_available) {
       setConnection("Foundation model loaded · experimental");
       $("#modelLabel").textContent = "RIZQEN Foundation 0.1";
@@ -49,8 +77,13 @@ function showMessage(role, content, error = false) {
   return element;
 }
 
-function addHistory(title) {
-  state.history.unshift({ title: title.slice(0, 42) + (title.length > 42 ? "…" : ""), messages: [...state.messages] });
+function rememberChat() {
+  const first = state.messages.find(message => message.role === "user");
+  if (!first) return;
+  const title = first.content.slice(0, 42) + (first.content.length > 42 ? "…" : "");
+  state.history = state.history.filter(item => item.id !== state.currentId);
+  state.history.unshift({ id: state.currentId, title, messages: [...state.messages] });
+  saveHistory();
   renderHistory();
 }
 
@@ -66,6 +99,8 @@ function renderHistory() {
     button.className = "history-item";
     button.textContent = item.title;
     button.onclick = () => {
+      if (state.busy) return;
+      state.currentId = item.id;
       state.messages = [...item.messages];
       messages.innerHTML = "";
       messages.classList.remove("visible");
@@ -77,9 +112,8 @@ function renderHistory() {
 }
 
 function resetChat() {
-  if (state.messages.length) {
-    addHistory(state.messages.find(message => message.role === "user")?.content || "New conversation");
-  }
+  if (state.busy) return;
+  state.currentId = Date.now();
   state.messages = [];
   messages.innerHTML = "";
   messages.classList.remove("visible");
@@ -95,6 +129,10 @@ function resizeInput() {
 
 async function sendMessage(text) {
   if (!text.trim() || state.busy) return;
+  if (text.length > 8000) {
+    alert("That message is too long. Please keep it under 8,000 characters.");
+    return;
+  }
   state.busy = true;
   send.disabled = true;
   const prompt = text.trim();
@@ -115,10 +153,10 @@ async function sendMessage(text) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: state.messages.map(message => ({
-            role: message.role === "model_sample" ? "assistant" : message.role,
-            content: message.content
-          })),
+          messages: state.messages
+            .filter(message => !message.error && message.role !== "model_sample")
+            .slice(-20)
+            .map(message => ({ role: message.role, content: message.content.slice(0, 8000) })),
           temperature: 0.7
         })
       });
@@ -155,6 +193,7 @@ async function sendMessage(text) {
     showMessage("assistant", message, true);
     state.messages.push({ role: "assistant", content: message, error: true });
   } finally {
+    rememberChat();
     state.busy = false;
     send.disabled = false;
     input.focus();
@@ -182,6 +221,7 @@ document.querySelectorAll("[data-prompt]").forEach(button => {
 $("#newChat").onclick = resetChat;
 $("#clearHistory").onclick = () => {
   state.history = [];
+  saveHistory();
   renderHistory();
 };
 $("#menuButton").onclick = () => {
@@ -196,30 +236,24 @@ $("#themeButton").onclick = () => {
   document.body.classList.toggle("light");
   $("#themeButton").textContent = document.body.classList.contains("light") ? "☾" : "☼";
 };
-$("#reasonButton").onclick = () => {
-  state.reasoning = !state.reasoning;
-  $("#reasonButton").classList.toggle("selected", state.reasoning);
-  $("#reasonButton").innerHTML = '✧ <span>Reasoning ' + (state.reasoning ? "on" : "") + '</span><i class="toggle-dot"></i>';
-};
 $("#attachButton").onclick = () => $("#fileInput").click();
-$("#fileInput").onchange = event => {
+$("#fileInput").onchange = async event => {
   const file = event.target.files[0];
-  if (file) {
-    input.value += (input.value ? "\n" : "") + "[Attached file: " + file.name + "]";
-    resizeInput();
+  event.target.value = "";
+  if (!file) return;
+  const text = file.size <= 24000 ? await file.text() : "";
+  const combined = input.value + (input.value ? "\n\n" : "") + "File " + file.name + ":\n" + text;
+  if (!text || combined.length > 8000) {
+    alert("Please attach a text file that keeps your message under 8,000 characters.");
+    return;
   }
+  input.value = combined;
+  resizeInput();
 };
 $("#settingsButton").onclick = () => alert("RIZQEN is in its first foundation-model preview. More settings will be added as capabilities grow.");
-$("#helpButton").onclick = () => alert("RIZQEN currently generates raw text from its first small foundation model. It is not yet instruction-tuned and may produce incoherent or incorrect output.");
-document.querySelectorAll("[data-view]").forEach(button => {
-  button.onclick = () => {
-    document.querySelectorAll("[data-view]").forEach(item => item.classList.remove("active"));
-    button.classList.add("active");
-    if (button.dataset.view === "explore") {
-      alert("Explore tools are being built. The current model preview is available in Chat.");
-    }
-  };
-});
-
+$("#helpButton").onclick = () => alert(state.connected
+  ? "RIZQEN AI answers using a third-party model. It can make mistakes."
+  : "Chat is not switched on yet. The small foundation model only produces raw, incoherent text.");
+renderHistory();
 checkHealth();
 setInterval(checkHealth, 30000);
